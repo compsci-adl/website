@@ -78,7 +78,7 @@
     "eslint-plugin-prettier": "5.5.5",
     "jsdom": "29.1.1",
     "lint-staged": "16.4.0",
-    "mongodb": "6.21.0",
+    "mongodb": "7.8.0",
     "postcss": "8.5.31",
     "prettier": "3.9.10",
     "prettier-plugin-jsdoc": "1.8.0",
