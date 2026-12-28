@@ -2,9 +2,10 @@
 
 import Button from '@/components/Button';
 import FancyRectangle from '@/components/FancyRectangle';
+import { useSignIn } from '@/hooks/use-sign-in';
 import { getOAuthTokens, getUserData, pushMetadata, getOAuthUrl } from '@/lib/discord';
 import { storeDiscordTokens } from '@/lib/storage';
-import { useSession, signIn } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
@@ -17,6 +18,7 @@ export default function CallbackPage({ searchParams }: Props) {
     const sessionData = useSession();
     const session = sessionData.data;
     const sessionStatus = sessionData.status;
+    const { isSigningIn, handleSignIn } = useSignIn();
 
     const router = useRouter();
 
@@ -123,7 +125,7 @@ export default function CallbackPage({ searchParams }: Props) {
                     <div className="w-full flex-col gap-4 border-4 border-black bg-white px-4 py-8 text-black md:flex-row md:gap-8 md:p-12">
                         <p className="mb-2">You need to sign in to link your Discord account.</p>
                         <div className="text-grey mt-8 flex justify-center">
-                            <Button colour="orange" onClick={() => signIn('keycloak')}>
+                            <Button colour="orange" onClick={handleSignIn} loading={isSigningIn}>
                                 Sign In
                             </Button>
                         </div>
