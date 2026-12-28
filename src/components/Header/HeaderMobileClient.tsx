@@ -2,6 +2,7 @@
 
 import LINKS from '@/constants/links';
 import type { LinkType } from '@/constants/links';
+import { useSignIn } from '@/hooks/use-sign-in';
 import { logout } from '@/lib/actions';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ export default function HeaderMobileClient({
     className?: string;
 }) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const { isSigningIn, handleSignIn } = useSignIn();
     const toggleMenu = () => {
         setIsMenuOpen(!isMenuOpen);
     };
@@ -161,11 +163,10 @@ export default function HeaderMobileClient({
                                             colour="orange"
                                             size="small"
                                             className={`${actionPadding} py-2`}
+                                            loading={isSigningIn}
                                             onClick={() => {
-                                                import('next-auth/react').then((mod) => {
-                                                    mod.signIn('keycloak');
-                                                    closeMenu();
-                                                });
+                                                void handleSignIn();
+                                                closeMenu();
                                             }}
                                         >
                                             <FaSignInAlt className="text-2xl" />
