@@ -13,20 +13,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: lts/*
+
       - name: Install dependencies
         run: npm install -g pnpm@11 && pnpm install
 
       - name: Install Playwright Browsers
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Find working proxies
-        continue-on-error: true
-        env:
-          USER_AGENT: 'Uptimeflare'
-        run: node scripts/find-proxies.js
+      - name: Whitelist GitHub Actions IP in Cloudflare
+        uses: xiaotianxt/bypass-cloudflare-for-github-action@0c44a8bb3b1c9d370e48be2becf88ef33de8d57e # v2.1.0
+        with:
+          cf_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          cf_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          cf_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          disable_bot_fight_mode: 'true'
 
       - name: Run Production Regression Tests
         env:
@@ -34,34 +37,9 @@ jobs:
           NEXT_PUBLIC_PAYLOAD_URI: 'https://cms.csclub.org.au'
           USER_AGENT: 'Uptimeflare'
           PLAYWRIGHT_USER_AGENT: 'Uptimeflare'
-        run: |
-          if [ -f working-proxies.txt ]; then
-            success=false
-            while read -r proxy; do
-              if [ -z "$proxy" ]; then continue; fi
-              echo "Attempting to run regression tests using proxy: $proxy"
-              if PLAYWRIGHT_PROXY="http://$proxy" PLAYWRIGHT_USER_AGENT="Uptimeflare" pnpm exec playwright test tests/e2e/production.spec.ts --retries=1; then
-                success=true
-                break
-              else
-                echo "Tests failed using proxy $proxy. Retrying with next proxy..."
-              fi
-            done < working-proxies.txt
-            if [ "$success" = false ]; then
-              echo "All proxies failed. Falling back to running directly without proxy..."
-              if PLAYWRIGHT_USER_AGENT="Uptimeflare" pnpm exec playwright test tests/e2e/production.spec.ts; then
-                success=true
-              else
-                echo "Direct run without proxy also failed."
-                exit 1
-              fi
-            fi
-          else
-            echo "working-proxies.txt not found. Running without proxy..."
-            PLAYWRIGHT_USER_AGENT="Uptimeflare" pnpm exec playwright test tests/e2e/production.spec.ts
-          fi
+        run: pnpm exec playwright test tests/e2e/production.spec.ts
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
